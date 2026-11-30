@@ -364,7 +364,11 @@ for (const testCase of parseCases) {
 
 (() => {
   assert.equal(parseYenAmount("￥2,480"), 2480, "reads fullwidth yen with grouping");
-  assert.equal(parseYenAmount("¥1,234.56"), 1235, "rounds fractional yen");
+  assert.equal(
+    parseYenAmount("3中古品＆新品￥1,980"),
+    null,
+    "rejects amounts that do not start with a yen sign",
+  );
   assert.equal(parsePointAmount("118pt"), 118, "reads pt amounts");
   assert.equal(parsePointAmount("62ポイント (2.5%)"), 62, "reads ポイント amounts with a rate");
   assert.ok(hasPointReturnRate("62ポイント (2.5%)"), "detects halfwidth rate parentheses");

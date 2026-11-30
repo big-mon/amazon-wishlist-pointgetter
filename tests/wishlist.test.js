@@ -59,14 +59,14 @@ class FakeNode {
   }
 
   matches(selector) {
-    if (selector === ".a-offscreen") {
-      return this.className.includes("a-offscreen");
-    }
-    if (selector === ".a-price-whole") {
-      return this.className.includes("a-price-whole");
-    }
-    if (selector === ".a-price-fraction") {
-      return this.className.includes("a-price-fraction");
+    if (selector === ".a-price .a-offscreen") {
+      if (!this.className.includes("a-offscreen")) return false;
+      let node = this.parentElement;
+      while (node) {
+        if (node.className?.includes("a-price")) return true;
+        node = node.parentElement;
+      }
+      return false;
     }
     return false;
   }
@@ -790,6 +790,7 @@ const main = async () => {
 
   {
     const priceContainer = new FakeNode();
+    priceContainer.className = "a-price";
     const offscreen = new FakeNode();
     offscreen.className = "a-offscreen";
     offscreen.textContent = "￥2,480";
@@ -815,6 +816,59 @@ const main = async () => {
       ).children[0].textContent,
       "62pt (2.5%)",
       "appends a return rate when the product page text omits it",
+    );
+  }
+
+  {
+    const priceContainer = new FakeNode();
+    priceContainer.className = "a-price";
+    const whole = new FakeNode();
+    whole.className = "a-price-whole";
+    whole.textContent = "2,480";
+    priceContainer.appendChild(whole);
+    const pointTarget = priceContainer;
+    const item = new FakeItem({
+      href: "/dp/without-offscreen-price",
+      selectors: {
+        ".price-section .a-price": pointTarget,
+      },
+    });
+
+    await editItem(item, async () => pointResult("62pt"));
+
+    assert.equal(parseWishlistPriceYen(pointTarget), null, "ignores visible price without offscreen");
+    assert.equal(
+      pointTarget.children.find(
+        (child) => child.attributes["data-devola-element"] === "points",
+      ).children[0].textContent,
+      "62pt",
+      "does not append a return rate without offscreen price",
+    );
+  }
+
+  {
+    const priceSection = new FakeNode();
+    const salePrice = new FakeNode();
+    salePrice.className = "a-price";
+    const saleOffscreen = new FakeNode();
+    saleOffscreen.className = "a-offscreen";
+    saleOffscreen.textContent = "￥1,980";
+    salePrice.appendChild(saleOffscreen);
+
+    const referencePrice = new FakeNode();
+    referencePrice.className = "a-price a-text-price";
+    const referenceOffscreen = new FakeNode();
+    referenceOffscreen.className = "a-offscreen";
+    referenceOffscreen.textContent = "￥2,480";
+    referencePrice.appendChild(referenceOffscreen);
+
+    priceSection.appendChild(salePrice);
+    priceSection.appendChild(referencePrice);
+
+    assert.equal(
+      parseWishlistPriceYen(priceSection),
+      1980,
+      "uses the first sale offscreen price before a strikethrough reference price",
     );
   }
 

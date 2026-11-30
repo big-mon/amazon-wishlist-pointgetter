@@ -129,7 +129,7 @@ const trimText = (text: string): string => text.replace(/\s+/g, "");
 
 const pointRatePattern = /[(（][^)）]*%[^)）]*[)）]/;
 const pointAmountPattern = /^(\d[\d,]*)(?:pt|ポイント)/i;
-const yenAmountPattern = /(?:¥|￥)?(\d[\d,]*)(?:\.(\d+))?/;
+const yenAmountPattern = /^[¥￥]\s*(\d[\d,]*)/;
 
 /** ポイント表示に還元率（%）が含まれるか */
 export const hasPointReturnRate = (pointText: string): boolean =>
@@ -140,12 +140,7 @@ export const parseYenAmount = (text: string): number | null => {
   const match = yenAmountPattern.exec(trimText(text));
   if (!match) return null;
 
-  const whole = match[1].replace(/,/g, "");
-  const fraction = match[2] ?? "";
-  const yen = fraction
-    ? Math.round(Number(`${whole}.${fraction}`))
-    : Number(whole.replace(/,/g, ""));
-
+  const yen = Number(match[1].replace(/,/g, ""));
   return Number.isFinite(yen) && yen > 0 ? yen : null;
 };
 

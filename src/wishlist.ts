@@ -102,24 +102,12 @@ export const findWishlistPointTarget = (item: ParentNode): HTMLElement | null =>
 
 /** ほしい物リスト上の価格表示から円単位の価格を取得 */
 export const parseWishlistPriceYen = (priceTarget: ParentNode): number | null => {
-  const offscreen = priceTarget.querySelector(".a-offscreen");
-  if (offscreen?.textContent) {
-    const yen = parseYenAmount(offscreen.textContent);
-    if (yen != null) return yen;
+  const offscreen = priceTarget.querySelector(".a-price .a-offscreen");
+  if (!offscreen?.textContent) {
+    return null;
   }
 
-  const whole = priceTarget.querySelector(".a-price-whole");
-  if (whole?.textContent) {
-    const fraction = priceTarget.querySelector(".a-price-fraction")?.textContent ?? "";
-    const yen = parseYenAmount(`${whole.textContent}${fraction}`);
-    if (yen != null) return yen;
-  }
-
-  if (priceTarget.textContent) {
-    return parseYenAmount(priceTarget.textContent);
-  }
-
-  return null;
+  return parseYenAmount(offscreen.textContent);
 };
 
 const removeExtensionElements = (item: ParentNode) => {

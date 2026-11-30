@@ -126,3 +126,58 @@ function looksLikePointText(text: string | null | undefined): boolean {
  * @param text トリムを行う文字列
  */
 const trimText = (text: string): string => text.replace(/\s+/g, "");
+
+const pointRatePattern = /[(（][^)）]*%[^)）]*[)）]/;
+const pointAmountPattern = /^(\d[\d,]*)(?:pt|ポイント)/i;
+const yenAmountPattern = /(?:¥|￥)?(\d[\d,]*)(?:\.(\d+))?/;
+
+/** ポイント表示に還元率（%）が含まれるか */
+export const hasPointReturnRate = (pointText: string): boolean =>
+  pointRatePattern.test(trimText(pointText));
+
+/** 価格・金額文字列から円単位の数値を取得 */
+export const parseYenAmount = (text: string): number | null => {
+  const match = yenAmountPattern.exec(trimText(text));
+  if (!match) return null;
+
+  const whole = match[1].replace(/,/g, "");
+  const fraction = match[2] ?? "";
+  const yen = fraction
+    ? Math.round(Number(`${whole}.${fraction}`))
+    : Number(whole.replace(/,/g, ""));
+
+  return Number.isFinite(yen) && yen > 0 ? yen : null;
+};
+
+/** ポイント表示から付与ポイント数を取得 */
+export const parsePointAmount = (pointText: string): number | null => {
+  const match = pointAmountPattern.exec(trimText(pointText));
+  if (!match) return null;
+
+  const points = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(points) ? points : null;
+};
+
+const formatReturnRatePercent = (points: number, priceYen: number): string => {
+  const rate = (points / priceYen) * 100;
+  const rounded = Math.round(rate * 10) / 10;
+  const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return `(${formatted}%)`;
+};
+
+/** 還元率がなければ価格から付与してポイント表示を補完 */
+export const enrichPointsWithReturnRate = (
+  pointText: string,
+  priceYen: number | null,
+): string => {
+  if (!pointText || hasPointReturnRate(pointText) || priceYen == null) {
+    return pointText;
+  }
+
+  const points = parsePointAmount(pointText);
+  if (points == null) {
+    return pointText;
+  }
+
+  return `${trimText(pointText)} ${formatReturnRatePercent(points, priceYen)}`;
+};

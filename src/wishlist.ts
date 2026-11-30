@@ -1,6 +1,8 @@
 import {
+  enrichPointsWithReturnRate,
   fetchPoints,
   fetchPointsWithRetry,
+  parseYenAmount,
   type PointsFetcher,
   type RetryWait,
 } from "./util.ts";
@@ -97,6 +99,28 @@ export const findWishlistUrlElement = (item: ParentNode): HTMLAnchorElement | nu
 
 export const findWishlistPointTarget = (item: ParentNode): HTMLElement | null =>
   findFirstMatch<HTMLElement>(item, wishlistPointTargetSelectors);
+
+/** ほしい物リスト上の価格表示から円単位の価格を取得 */
+export const parseWishlistPriceYen = (priceTarget: ParentNode): number | null => {
+  const offscreen = priceTarget.querySelector(".a-offscreen");
+  if (offscreen?.textContent) {
+    const yen = parseYenAmount(offscreen.textContent);
+    if (yen != null) return yen;
+  }
+
+  const whole = priceTarget.querySelector(".a-price-whole");
+  if (whole?.textContent) {
+    const fraction = priceTarget.querySelector(".a-price-fraction")?.textContent ?? "";
+    const yen = parseYenAmount(`${whole.textContent}${fraction}`);
+    if (yen != null) return yen;
+  }
+
+  if (priceTarget.textContent) {
+    return parseYenAmount(priceTarget.textContent);
+  }
+
+  return null;
+};
 
 const removeExtensionElements = (item: ParentNode) => {
   item.querySelectorAll(extensionElementSelector).forEach((element) => element.remove());
@@ -311,7 +335,11 @@ export const editItem = async (
       return false;
     }
     if (result.kind === "success" && result.points !== "") {
-      priceTarget.appendChild(createPointDisplay(result.points));
+      const displayPoints = enrichPointsWithReturnRate(
+        result.points,
+        parseWishlistPriceYen(priceTarget),
+      );
+      priceTarget.appendChild(createPointDisplay(displayPoints));
       completed = true;
       processedItems.set(item, { href, outcome: "points" });
       retryCycleCounts.delete(item);

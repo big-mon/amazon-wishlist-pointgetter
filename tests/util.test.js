@@ -195,7 +195,16 @@ if (typeof globalThis.DOMParser !== "function") {
   globalThis.DOMParser = MiniDOMParser;
 }
 
-const { fetchPoints, fetchPointsWithRetry, findPointNode, parsePoints } = require("../src/util.ts");
+const {
+  enrichPointsWithReturnRate,
+  fetchPoints,
+  fetchPointsWithRetry,
+  findPointNode,
+  hasPointReturnRate,
+  parsePoints,
+  parsePointAmount,
+  parseYenAmount,
+} = require("../src/util.ts");
 
 const createElement = ({ textContent = "", parentTextContent, closestTextContent } = {}) => ({
   textContent,
@@ -352,6 +361,30 @@ const parseCases = [
 for (const testCase of parseCases) {
   assert.equal(parsePoints(testCase.html), testCase.expected, testCase.name);
 }
+
+(() => {
+  assert.equal(parseYenAmount("￥2,480"), 2480, "reads fullwidth yen with grouping");
+  assert.equal(parseYenAmount("¥1,234.56"), 1235, "rounds fractional yen");
+  assert.equal(parsePointAmount("118pt"), 118, "reads pt amounts");
+  assert.equal(parsePointAmount("62ポイント (2.5%)"), 62, "reads ポイント amounts with a rate");
+  assert.ok(hasPointReturnRate("62ポイント (2.5%)"), "detects halfwidth rate parentheses");
+  assert.ok(hasPointReturnRate("62ポイント（2.5%）"), "detects fullwidth rate parentheses");
+  assert.equal(
+    enrichPointsWithReturnRate("118pt", 2360),
+    "118pt (5%)",
+    "appends a calculated return rate",
+  );
+  assert.equal(
+    enrichPointsWithReturnRate("62ポイント (2.5%)", 2480),
+    "62ポイント (2.5%)",
+    "keeps an existing return rate",
+  );
+  assert.equal(
+    enrichPointsWithReturnRate("118pt", null),
+    "118pt",
+    "skips calculation without a price",
+  );
+})();
 
 const main = async () => {
   const originalFetch = global.fetch;

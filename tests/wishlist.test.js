@@ -33,10 +33,6 @@ class FakeNode {
     return this.attributes[name] ?? null;
   }
 
-  matches() {
-    return false;
-  }
-
   closest(selector) {
     let node = this;
     while (node) {
@@ -46,8 +42,33 @@ class FakeNode {
     return null;
   }
 
+  querySelector(selector) {
+    const visit = (node) => {
+      if (node.matches?.(selector)) return node;
+      for (const child of node.children) {
+        const found = visit(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    return visit(this);
+  }
+
   querySelectorAll() {
     return [];
+  }
+
+  matches(selector) {
+    if (selector === ".a-offscreen") {
+      return this.className.includes("a-offscreen");
+    }
+    if (selector === ".a-price-whole") {
+      return this.className.includes("a-price-whole");
+    }
+    if (selector === ".a-price-fraction") {
+      return this.className.includes("a-price-fraction");
+    }
+    return false;
   }
 }
 
@@ -127,6 +148,7 @@ const {
   editItem,
   findWishlistItemsInMutation,
   findWishlistPointTarget,
+  parseWishlistPriceYen,
 } = require("../src/wishlist.ts");
 
 const countPointBadges = (target) =>
@@ -763,6 +785,36 @@ const main = async () => {
       pointsText.textContent,
       points,
       "renders HTML-significant point text literally without interpretation",
+    );
+  }
+
+  {
+    const priceContainer = new FakeNode();
+    const offscreen = new FakeNode();
+    offscreen.className = "a-offscreen";
+    offscreen.textContent = "￥2,480";
+    priceContainer.appendChild(offscreen);
+    const pointTarget = priceContainer;
+    const item = new FakeItem({
+      href: "/dp/with-return-rate",
+      selectors: {
+        ".price-section .a-price": pointTarget,
+      },
+    });
+
+    await editItem(item, async () => pointResult("62pt"));
+
+    assert.equal(
+      parseWishlistPriceYen(pointTarget),
+      2480,
+      "reads the wishlist offscreen price",
+    );
+    assert.equal(
+      pointTarget.children.find(
+        (child) => child.attributes["data-devola-element"] === "points",
+      ).children[0].textContent,
+      "62pt (2.5%)",
+      "appends a return rate when the product page text omits it",
     );
   }
 

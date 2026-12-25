@@ -120,3 +120,6 @@ dist
 
 # Chrome extension package
 /extension.zip
+
+# OS
+.DS_Store

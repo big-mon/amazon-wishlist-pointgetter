@@ -17,6 +17,7 @@
     "clean": "rm -rf dist",
     "test": "node tests/util.test.js && node tests/wishlist.test.js && node tests/build.test.js && node tests/package-extension.test.js",
     "type-check": "tsc --noEmit",
+    "check": "pnpm test && pnpm type-check && pnpm build",
     "deploy-chrome": "node scripts/upload-chrome-web-store.js",
     "zip": "node scripts/package-extension.js",
     "sync-version": "node scripts/sync-version.js",

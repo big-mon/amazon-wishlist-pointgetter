@@ -25,21 +25,21 @@ Chromeで `chrome://extensions/` を開き、デベロッパーモードを有�
 
 | コマンド | 内容 |
 | --- | --- |
-| `pnpm dev` | ソースマップ付きの開発ビルド |
+| `pnpm dev` | インラインsource map付きの開発ビルド |
 | `pnpm watch` | `src/` と `public/` の変更を監視して開発ビルド（自動再読み込みは行いません） |
 | `pnpm test` | DOM処理・ポイント解析・ビルド・配布物の回帰テスト |
 | `pnpm type-check` | TypeScriptの型チェック |
 | `pnpm build` | `dist/` を削除して本番ビルド |
+| `pnpm check` | `pnpm test`・`pnpm type-check`・`pnpm build` をまとめて実行 |
 | `pnpm zip` | クリーンな本番ビルドから `extension.zip` を作成 |
+| `pnpm clean` | `dist/` を削除 |
+| `pnpm sync-version` | `package.json` のバージョンを `public/manifest.json` に同期 |
+| `pnpm deploy-chrome` | Chrome Web Storeへアップロード・公開（詳細は [DEPLOYMENT.md](./DEPLOYMENT.md)） |
 | `pnpm audit --audit-level high` | 依存関係の脆弱性確認 |
 
 ## 保守
 
-`src/index.ts` が起点、`src/wishlist.ts` がリストへの表示処理、`src/util.ts` が商品ページの取得と解析を担当します。対応するDOM構造はソースと `tests/` を参照してください。
-
-テストはNode.jsの型消去でTypeScriptを実行します。型消去で実行できる構文を使用し、型チェックは別途実行してください。esbuildはManifest V3用の単一content scriptを生成します。esbuild更新時は `package.json` の固定バージョンと `pnpm-workspace.yaml` の `allowBuilds` を揃えます。
-
-バージョンは `package.json` で変更し、`pnpm sync-version` でmanifestに同期します。Huskyのcommit hookでも同期されます。生成物はcommitしません。変更時の確認事項は [AGENTS.md](./AGENTS.md)、公開手順は [DEPLOYMENT.md](./DEPLOYMENT.md) を参照してください。
+リポジトリ構成、設計上の制約、変更時の確認事項は [AGENTS.md](./AGENTS.md) を正本としています。Chrome Web Storeへの公開手順は [DEPLOYMENT.md](./DEPLOYMENT.md) を参照してください。
 
 ## ライセンス
 
